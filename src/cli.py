@@ -7,10 +7,9 @@ main command groups: Clean, Numeric, Text, and Struct.
 
 Usage:
     python cli.py --help
-    python cli.py clean remove-missing "1,2,,3"
-    python cli.py numeric normalize "1,2,3,4,5"
+    python cli.py clean remove-missing --values "1,2,,3"
+    python cli.py numeric normalize --values "1,2,3,4,5" --min 0 --max 1
 """
-
 import json
 from typing import Any, List, Union
 
@@ -57,6 +56,7 @@ def parse_list_input(input_str: str) -> List[Union[int, float, str]]:
             if '.' in v:
                 result.append(float(v))
             else:
+                # allow negative integers (e.g. "-5")
                 result.append(int(v))
         except ValueError:
             result.append(v)
@@ -110,22 +110,25 @@ def clean() -> None:
 
 
 @clean.command()
-@click.argument('values', type=str)
-def remove_missing(values: str) -> None:
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
+def remove_missing(values: str, values_arg: str) -> None:
     """
     Remove missing values from a list.
 
     Removes all missing values including None, empty strings, and NaN values
     from the input list while preserving the order of remaining values.
 
-    ARGUMENT:
-        VALUES: Comma-separated list of values (e.g., "1,2,,None,4")
-
-    EXAMPLE:
-        cli clean remove-missing "1,2,,3,None,4"
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = remove_missing_values(data)
         format_output(result.tolist(), "Values After Removing Missing Data")
     except ValueError as e:
@@ -135,28 +138,24 @@ def remove_missing(values: str) -> None:
 
 
 @clean.command()
-@click.argument('values', type=str)
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
 @click.option('--fill-value', '-f', default=0, type=float,
               help='Value to fill missing entries with (default: 0)')
-def fill_missing(values: str, fill_value: float) -> None:
+def fill_missing(values: str, values_arg: str, fill_value: float) -> None:
     """
     Fill missing values in a list with a specified value.
 
-    Replaces all missing values (None, empty strings, and NaN) with the
-    specified fill value while keeping other values intact.
-
-    ARGUMENT:
-        VALUES: Comma-separated list of values (e.g., "1,2,,None,4")
-
-    OPTIONS:
-        --fill-value, -f: Value to use for filling (default: 0)
-
-    EXAMPLE:
-        cli clean fill-missing "1,2,,3,None,4" --fill-value 99
-        cli clean fill-missing "1,2,,3,None,4" -f -1
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = fill_missing_values(data, fill_value)
         format_output(result.tolist(), f"Values After Filling with {fill_value}")
     except ValueError as e:
@@ -179,32 +178,26 @@ def numeric() -> None:
 
 
 @numeric.command()
-@click.argument('values', type=str)
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of numerical values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
 @click.option('--min', 'new_min', default=0.0, type=float,
               help='Minimum value of new range (default: 0.0)')
 @click.option('--max', 'new_max', default=1.0, type=float,
               help='Maximum value of new range (default: 1.0)')
-def normalize(values: str, new_min: float, new_max: float) -> None:
+def normalize(values: str, values_arg: str, new_min: float, new_max: float) -> None:
     """
     Normalize numerical values using min-max method.
 
-    Scales values to a specified range [new_min, new_max] using the formula:
-    (x - min) / (max - min) * (new_max - new_min) + new_min
-
-    ARGUMENT:
-        VALUES: Comma-separated list of numerical values
-
-    OPTIONS:
-        --min: Minimum value of the new range (default: 0.0)
-        --max: Maximum value of the new range (default: 1.0)
-
-    EXAMPLE:
-        cli numeric normalize "1,2,3,4,5"
-        cli numeric normalize "1,2,3,4,5" --min 10 --max 20
-        cli numeric normalize "10,20,30,40,50" --min -1 --max 1
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = normalize_minmax(data, new_min, new_max)
         format_output(result.tolist(),
                       f"Values Normalized to [{new_min}, {new_max}]")
@@ -215,23 +208,22 @@ def normalize(values: str, new_min: float, new_max: float) -> None:
 
 
 @numeric.command()
-@click.argument('values', type=str)
-def standardize(values: str) -> None:
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of numerical values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
+def standardize(values: str, values_arg: str) -> None:
     """
     Standardize numerical values using z-score method.
 
-    Transforms values to have mean 0 and standard deviation 1.
-    Formula: z = (x - mean) / std
-
-    ARGUMENT:
-        VALUES: Comma-separated list of numerical values
-
-    EXAMPLE:
-        cli numeric standardize "1,2,3,4,5"
-        cli numeric standardize "10,20,30,40,50"
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = standardize_zscore(data)
         format_output(result.tolist(),
                       "Values Standardized (Z-score)")
@@ -242,31 +234,26 @@ def standardize(values: str) -> None:
 
 
 @numeric.command()
-@click.argument('values', type=str)
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of numerical values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
 @click.option('--min', 'min_val', default=0, type=float,
               help='Minimum clipping value (default: 0)')
 @click.option('--max', 'max_val', default=1, type=float,
               help='Maximum clipping value (default: 1)')
-def clip(values: str, min_val: float, max_val: float) -> None:
+def clip(values: str, values_arg: str, min_val: float, max_val: float) -> None:
     """
     Clip numerical values to a specified range.
 
-    Constrains all values to fall within [min_val, max_val].
-    Values below min_val become min_val, values above max_val become max_val.
-
-    ARGUMENT:
-        VALUES: Comma-separated list of numerical values
-
-    OPTIONS:
-        --min: Minimum clipping threshold (default: 0)
-        --max: Maximum clipping threshold (default: 1)
-
-    EXAMPLE:
-        cli numeric clip "1,5,10,15,20" --min 5 --max 15
-        cli numeric clip "-10,-5,0,5,10" --min -2 --max 2
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = clip_values(data, min_val, max_val)
         format_output(result.tolist(),
                       f"Values Clipped to [{min_val}, {max_val}]")
@@ -277,23 +264,22 @@ def clip(values: str, min_val: float, max_val: float) -> None:
 
 
 @numeric.command(name='to-integers')
-@click.argument('values', type=str)
-def convert_integers(values: str) -> None:
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of string values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
+def convert_integers(values: str, values_arg: str) -> None:
     """
     Convert string values to integers, excluding non-numerical values.
 
-    Attempts to convert each value to an integer. Non-numerical values are
-    silently excluded from the output.
-
-    ARGUMENT:
-        VALUES: Comma-separated list of string values
-
-    EXAMPLE:
-        cli numeric to-integers "1,2,abc,4,xyz,5"
-        cli numeric to-integers "10,20,invalid,30"
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = convert_to_integers([str(v) for v in data])
         format_output(result.tolist(),
                       "Successfully Converted Values to Integers")
@@ -304,23 +290,22 @@ def convert_integers(values: str) -> None:
 
 
 @numeric.command(name='logarithmic')
-@click.argument('values', type=str)
-def log_scale(values: str) -> None:
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of numerical values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
+def log_scale(values: str, values_arg: str) -> None:
     """
     Transform numerical values to logarithmic scale.
 
-    Applies natural logarithm (base e) transformation. Only positive values
-    are included in the output; zero and negative values are excluded.
-
-    ARGUMENT:
-        VALUES: Comma-separated list of numerical values
-
-    EXAMPLE:
-        cli numeric logarithmic "1,2.718,10,100,1000"
-        cli numeric logarithmic "1,10,100,1000"
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = logarithmic_scale(data)
         format_output(result.tolist(),
                       "Values Transformed to Logarithmic Scale")
@@ -350,13 +335,6 @@ def tokenize(text_input: str) -> None:
 
     Processes text by converting to lowercase, removing non-alphanumeric
     characters, and normalizing whitespace.
-
-    ARGUMENT:
-        TEXT_INPUT: Text string to tokenize
-
-    EXAMPLE:
-        cli text tokenize "Hello, World! 123"
-        cli text tokenize "Python@2024 is (awesome!)"
     """
     try:
         result = tokenize_alphanumeric(text_input)
@@ -372,16 +350,6 @@ def tokenize(text_input: str) -> None:
 def remove_punct(text_input: str) -> None:
     """
     Remove punctuation and special characters from text.
-
-    Keeps only alphanumeric characters and spaces, preserving the original
-    case.
-
-    ARGUMENT:
-        TEXT_INPUT: Text string to process
-
-    EXAMPLE:
-        cli text remove-punctuation "Hello, World! 123"
-        cli text remove-punctuation "user@email.com (verified)"
     """
     try:
         result = select_alphanumeric_and_spaces(text_input)
@@ -400,20 +368,6 @@ def remove_punct(text_input: str) -> None:
 def remove_stop(text_input: str, stopwords: str) -> None:
     """
     Remove stop-words from text.
-
-    Filters out commonly used words specified in the stopwords list.
-    Text is converted to lowercase for matching.
-
-    ARGUMENT:
-        TEXT_INPUT: Text string to process
-
-    OPTIONS:
-        --stopwords, -s: Comma-separated stop-words
-                         (default: common English stop-words)
-
-    EXAMPLE:
-        cli text remove-stopwords "the quick brown fox jumps over the lazy dog"
-        cli text remove-stopwords "the quick brown fox" -s "the,a,the"
     """
     try:
         stop_set = {w.strip().lower() for w in stopwords.split(',')}
@@ -438,29 +392,24 @@ def struct() -> None:
 
 
 @struct.command()
-@click.argument('values', type=str)
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
 @click.option('--seed', '-s', default=None, type=int,
               help='Seed for reproducible shuffling')
-def shuffle(values: str, seed: int) -> None:
+def shuffle(values: str, values_arg: str, seed: int) -> None:
     """
     Randomly shuffle a list of values.
 
-    Randomly reorders the elements in the input list. A seed can be provided
-    for reproducible shuffling.
-
-    ARGUMENT:
-        VALUES: Comma-separated list of values to shuffle
-
-    OPTIONS:
-        --seed, -s: Random seed for reproducibility (default: None)
-
-    EXAMPLE:
-        cli struct shuffle "1,2,3,4,5"
-        cli struct shuffle "1,2,3,4,5" --seed 42
-        cli struct shuffle "a,b,c,d,e" -s 100
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = shuffle_list(data, seed)
         seed_info = f"(seed={seed})" if seed is not None else "(random)"
         format_output(result.tolist(),
@@ -479,13 +428,6 @@ def flatten(values: str) -> None:
 
     Converts a nested list structure into a flat one-dimensional array
     by concatenating all sublists.
-
-    ARGUMENT:
-        VALUES: JSON-formatted list of lists (e.g., '[[1,2],[3,4]]')
-
-    EXAMPLE:
-        cli struct flatten "[[1,2],[3,4],[5,6]]"
-        cli struct flatten '[[1,2],[3,4]]'
     """
     try:
         data = json.loads(values)
@@ -501,23 +443,22 @@ def flatten(values: str) -> None:
 
 
 @struct.command(name='unique')
-@click.argument('values', type=str)
-def unique_values(values: str) -> None:
+@click.option('--values', '-v', 'values', type=str, \
+help='Comma-separated list of values (preferred when list begins with "-")')
+@click.argument('values_arg', required=False, type=str)
+def unique_values(values: str, values_arg: str) -> None:
     """
     Get unique values from a list, removing duplicates.
 
-    Removes all duplicate occurrences while preserving the order
-    of first appearance.
-
-    ARGUMENT:
-        VALUES: Comma-separated list of values
-
-    EXAMPLE:
-        cli struct unique "1,2,2,3,3,3,4"
-        cli struct unique "apple,banana,apple,cherry,banana"
+    Provide input either as positional VALUES or with --values / -v option.
     """
+    data_input = values if values is not None else values_arg
+    if data_input is None:
+        click.echo("Error: VALUES argument is required", err=True)
+        return
+
     try:
-        data = parse_list_input(values)
+        data = parse_list_input(data_input)
         result = remove_duplicates(data)
         format_output(result.tolist(), "Unique Values")
     except ValueError as e:
