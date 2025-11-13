@@ -12,7 +12,7 @@ This README explains what the repository contains, how to use the library progra
 - `src/preprocessing.py` — core logic: functions for missing-value handling, deduplication, numeric transforms (normalization, z-score, clipping, log), text processing, and list utilities (flatten, shuffle).
 - `src/cli.py` — Click-based command line interface exposing the most useful preprocessing functions in grouped commands: `clean`, `numeric`, `text`, `struct`.
 - `tests/` — pytest test suites (unit + CLI integration).
-- `pyproject.toml — project configuration and development environment libraries.
+- `pyproject.toml` — project configuration and development environment libraries.
 
 ---
 
