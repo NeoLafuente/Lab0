@@ -37,6 +37,28 @@ This README explains what the repository contains, how to use the library progra
 
 ---
 
+## Project Organization
+
+```
+.
+├── LICENSE.txt
+├── main.py
+├── pyproject.toml
+├── README.md
+├── src
+│   ├── cli.py
+│   ├── __init__.py
+│   └── preprocessing.py
+├── tests
+│   ├── test_cli.py
+│   └── test_logic.py
+├── tree.txt
+└── uv.lock
+
+3 directories, 11 files
+```
+
+---
 ## Installation
 
 1. Install uv
