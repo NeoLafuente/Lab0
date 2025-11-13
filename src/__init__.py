@@ -34,7 +34,7 @@ Using the CLI:
 """
 
 __version__ = "1.0.0"
-__author__ = "Data Processing Team"
+__author__ = "Melchor Lafuente Duque"
 __all__ = [
     "preprocessing",
     "cli",
